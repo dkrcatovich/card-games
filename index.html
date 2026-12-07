@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Card Table</title>
+  <meta name="description" content="Classic card games: Solitaire, Hearts, Spades and Cribbage.">
+  <meta name="theme-color" content="#14372a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Card Table">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Suit shapes, drawn once here and reused on every card with <use href="#suit-H">. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="suit-H" viewBox="0 0 100 100">
+        <path d="M50 90 C22 68 6 52 6 32 A22 22 0 0 1 50 22 A22 22 0 0 1 94 32 C94 52 78 68 50 90Z"/>
+      </symbol>
+      <symbol id="suit-D" viewBox="0 0 100 100">
+        <path d="M50 4 Q66 30 86 50 Q66 70 50 96 Q34 70 14 50 Q34 30 50 4Z"/>
+      </symbol>
+      <symbol id="suit-S" viewBox="0 0 100 100">
+        <path d="M50 6 C34 30 8 42 8 62 A20 20 0 0 0 44 74 Q42 88 32 96 H68 Q58 88 56 74 A20 20 0 0 0 92 62 C92 42 66 30 50 6Z"/>
+      </symbol>
+      <symbol id="suit-C" viewBox="0 0 100 100">
+        <circle cx="50" cy="28" r="19"/><circle cx="27" cy="58" r="19"/><circle cx="73" cy="58" r="19"/>
+        <circle cx="50" cy="52" r="12"/>
+        <path d="M46 56 Q44 86 32 96 H68 Q56 86 54 56Z"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <main id="app">
+    <!-- Home screen: pick a game -->
+    <section id="screen-home" class="screen active">
+      <div class="logo">Card <span>Table</span></div>
+      <p class="tagline">Four classic games. Pull up a chair.</p>
+      <div class="game-tiles">
+        <a class="tile" href="#klondike"><b>Solitaire</b><small>Klondike, just you</small><i class="tile-stats" data-game="klondike"></i></a>
+        <a class="tile" href="#hearts"><b>Hearts</b><small>You vs. three computer players</small><i class="tile-stats" data-game="hearts"></i></a>
+        <a class="tile" href="#spades"><b>Spades</b><small>You and a computer partner vs. two</small><i class="tile-stats" data-game="spades"></i></a>
+        <a class="tile" href="#cribbage"><b>Cribbage</b><small>You vs. the computer, to 121</small><i class="tile-stats" data-game="cribbage"></i></a>
+      </div>
+    </section>
+
+    <!-- One shared screen that whichever game is open draws into -->
+    <section id="screen-game" class="screen">
+      <header class="bar">
+        <a class="back" href="#">&lsaquo; Games</a>
+        <h1 id="game-title"></h1>
+        <div id="game-tools" class="tools"></div>
+      </header>
+      <div id="felt" class="felt"></div>
+      <footer id="status" class="status"></footer>
+    </section>
+
+    <div id="modal" class="modal hidden"><div class="modal-box" id="modal-box"></div></div>
+  </main>
+
+  <script src="engine/cards.js"></script>
+  <script src="engine/table.js"></script>
+  <script src="app.js"></script>
+  <script src="games/klondike.js"></script>
+  <script src="games/trick-ui.js"></script>
+  <script src="games/hearts-rules.js"></script>
+  <script src="games/hearts.js"></script>
+  <script src="games/spades-rules.js"></script>
+  <script src="games/spades.js"></script>
+  <script src="games/cribbage-rules.js"></script>
+  <script src="games/cribbage.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>
