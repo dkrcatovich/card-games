@@ -22,7 +22,7 @@ button:disabled { opacity: .4; cursor: default; }
 
 /* ---------- Home ---------- */
 #screen-home { align-items: center; padding: max(28px, env(safe-area-inset-top)) 18px 28px; overflow-y: auto; }
-.logo { font-size: 44px; font-weight: 800; letter-spacing: -1px; margin-top: 4vh; }
+.logo { font-size: 44px; font-weight: 800; letter-spacing: -1px; margin: 4vh 0 26px; }
 .logo span { color: #e9c46a; }
 .tagline { opacity: .8; margin: 6px 0 26px; }
 .game-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; width: 100%; max-width: 520px; }
