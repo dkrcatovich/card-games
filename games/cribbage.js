@@ -17,7 +17,7 @@
   // ---------- drawing ----------
 
   function layout() {
-    const W = T.width, H = T.height, top = 48, gap = 8;
+    const W = T.width, H = T.height, top = els.board.offsetHeight + 8, gap = 8;
     const ch = Math.min((H - top - gap * 5) / 4.1, (W / 6.4) * 1.4, 150);
     T.setSize(ch / 1.4);
     ctx.felt.classList.toggle('small-cards', T.cw < 58);
@@ -71,7 +71,7 @@
     });
     T.end();
 
-    els.cribLabel.style.left = (cribX + cw / 2) + 'px';
+    els.cribLabel.style.left = Math.min(cribX + cw / 2, W - els.cribLabel.offsetWidth / 2 - 4) + 'px';
     els.cribLabel.style.top = (cribY + ch + 12) + 'px';
     els.cribLabel.innerHTML = g ? (g.dealer === 0 ? 'Your crib' : 'Computer\'s crib') : '';
     els.cribLabel.style.display = v.crib.length || v.cribPending ? '' : 'none';
@@ -81,15 +81,74 @@
     drawBoard();
   }
 
-  function drawBoard() {
-    if (!g) return;
-    els.board.innerHTML = [0, 1].map((p) => {
-      const pct = (s) => Math.min(100, (s / WIN) * 100);
-      const ticks = [30, 60, 90].map((t) => `<span class="tick" style="left:${pct(t)}%"></span>`).join('');
-      return `<div class="crib-row ${p === 0 ? 'you' : 'cpu'}"><span class="who">${WHO[p]}${g.dealer === p ? ' <small>(crib)</small>' : ''}</span>
-        <span class="track">${ticks}<span class="fill" style="width:${pct(g.scores[p])}%"></span>
-        <span class="back-peg" style="left:${pct(g.prev[p])}%"></span></span><span class="pts">${g.scores[p]}</span></div>`;
-    }).join('');
+  // ---------- the cribbage board ----------
+  // Drawn as SVG (vector shapes, like a tiny drawing script). Each player's 120 holes snake back and
+  // forth in lanes: 2 lanes of 60 on wide screens, 4 lanes of 30 on phones so the holes stay big.
+  // Each player has two pegs: the back peg leapfrogs past the front one to the new score.
+  const STEP = 9.2, GROUP = 3.2, ROW = 12, X0 = 36;
+  let B = null;                       // current board geometry: {lanes, per, laneLen, BW, BH}
+
+  function boardGeometry(lanes) {
+    const per = 120 / lanes;
+    const laneLen = (per - 1) * STEP + (per / 5 - 1) * GROUP;
+    const BH = 2 * lanes * ROW + 16 + 6;
+    return { lanes, per, laneLen, BW: X0 + laneLen + 14, BH };
+  }
+  // y of lane k for player p: computer's lanes fill the top half, yours the bottom half (lane 0 outermost)
+  const laneY = (p, k) => (p === 1 ? 11 + k * ROW : B.BH - 11 - k * ROW);
+
+  function holeXY(p, score) {
+    if (score <= -1) return { x: 9, y: laneY(p, 0) };                   // two start holes
+    if (score === 0) return { x: 20, y: laneY(p, 0) };
+    if (score >= WIN) return { x: 14, y: laneY(p, B.lanes - 1) };      // finish hole
+    const lane = Math.floor((score - 1) / B.per), i = (score - 1) % B.per;
+    const d = i * STEP + Math.floor(i / 5) * GROUP;
+    return { x: X0 + (lane % 2 === 0 ? d : B.laneLen - d), y: laneY(p, lane) };
+  }
+
+  function buildBoard() {
+    B = boardGeometry(ctx.felt.clientWidth < 560 ? 4 : 2);
+    let holes = '';
+    for (const p of [0, 1]) for (let s = -1; s <= WIN; s++) {
+      const { x, y } = holeXY(p, s);
+      holes += `<circle cx="${x.toFixed(1)}" cy="${y}" r="${s >= WIN ? 2.8 : 1.9}" class="hole"/>`;
+    }
+    // lane turns, drawn as faint arcs so you can follow the path
+    let turns = '';
+    for (const p of [0, 1]) for (let k = 0; k < B.lanes - 1; k++) {
+      const right = k % 2 === 0, x = right ? X0 + B.laneLen + 6 : X0 - 6;
+      turns += `<path d="M${x} ${laneY(p, k)} Q${x + (right ? 6 : -6)} ${(laneY(p, k) + laneY(p, k + 1)) / 2} ${x} ${laneY(p, k + 1)}" class="turn"/>`;
+    }
+    // with 2 lanes, mark between holes 30 and 31, which on the way back is 90/91, the "skunk line"
+    let marks = '';
+    if (B.lanes === 2) {
+      const mx = ((holeXY(0, 30).x + holeXY(0, 31).x) / 2).toFixed(1);
+      marks = `<line x1="${mx}" x2="${mx}" y1="5" y2="${B.BH - 5}" class="mark"/>`;
+    }
+    const peg = (p, k) => `<g class="peg p${p}" id="peg-${p}-${k}"><circle r="4.3" class="peg-body"/><circle r="1.6" cx="-1.2" cy="-1.3" class="peg-shine"/></g>`;
+    els.board.innerHTML = `<div class="crib-names"></div>
+      <svg viewBox="0 0 ${B.BW.toFixed(1)} ${B.BH}" class="crib-svg">
+        <rect x="1" y="1" width="${(B.BW - 2).toFixed(1)}" height="${B.BH - 2}" rx="10" class="wood"/>
+        <line x1="6" x2="${(B.BW - 6).toFixed(1)}" y1="${B.BH / 2}" y2="${B.BH / 2}" class="divider"/>
+        ${marks}${turns}${holes}${peg(0, 0)}${peg(0, 1)}${peg(1, 0)}${peg(1, 1)}
+      </svg>`;
+    drawBoard(true);
+  }
+
+  function drawBoard(instant) {
+    if (!g || !g.pegs) return;
+    for (const p of [0, 1]) for (const k of [0, 1]) {
+      const el = document.getElementById(`peg-${p}-${k}`);
+      if (!el) continue;
+      const { x, y } = holeXY(p, g.pegs[p][k]);
+      if (instant) el.style.transition = 'none';
+      el.style.transform = `translate(${x}px, ${y}px)`;
+      if (instant) { void el.getBoundingClientRect(); el.style.transition = ''; }
+    }
+    const crib = (p) => (g.dealer === p ? ' <small>(crib)</small>' : '');
+    els.board.querySelector('.crib-names').innerHTML =
+      `<span class="you"><i></i>You <b>${g.scores[0]}</b>${crib(0)}</span>` +
+      `<span class="cpu"><i></i>Computer <b>${g.scores[1]}</b>${crib(1)}</span>`;
   }
 
   // ---------- input ----------
@@ -117,15 +176,17 @@
 
   function addScore(p, pts) {
     if (!pts) return;
-    g.prev[p] = g.scores[p];
     g.scores[p] = Math.min(WIN, g.scores[p] + pts);
+    const pegs = g.pegs[p];
+    pegs[pegs[0] < pegs[1] ? 0 : 1] = g.scores[p];      // the back peg jumps ahead
     drawBoard();
     if (g.scores[p] >= WIN) throw new GameOver();
   }
 
   async function playGame(my) {
     const live = () => ctx.alive() && my === run;
-    g = { scores: [0, 0], prev: [0, 0], dealer: Math.random() < 0.5 ? 0 : 1 };
+    g = { scores: [0, 0], dealer: Math.random() < 0.5 ? 0 : 1, pegs: [[0, -1], [0, -1]] };
+    buildBoard();
     layout();
     try {
       while (live()) {
@@ -311,6 +372,9 @@
       ]);
       startGame();
     },
-    resize() { layout(); render(); },
+    resize() {
+      if (g && B && (ctx.felt.clientWidth < 560 ? 4 : 2) !== B.lanes) buildBoard();
+      layout(); render();
+    },
   });
 })();

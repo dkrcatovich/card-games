@@ -154,16 +154,22 @@ button:disabled { opacity: .4; cursor: default; }
 .choices button.on { background: #e9c46a; color: #1f2a1f; border-color: #e9c46a; font-weight: 700; }
 
 /* ---------- Cribbage board ---------- */
-.crib-board { position: absolute; left: 8px; right: 8px; top: 6px; pointer-events: none; }
-.crib-row { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 4px; }
-.crib-row .who { width: 104px; text-align: right; white-space: nowrap; overflow: hidden; }
-.crib-row .track { flex: 1; position: relative; height: 12px; border-radius: 6px; background: rgba(0,0,0,.35); }
-.crib-row .track .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; transition: width .5s ease; }
-.crib-row .track .back-peg { position: absolute; top: 1px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid; transform: translateX(-50%); background: transparent; transition: left .5s ease; }
-.crib-row .track .tick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.18); }
-.crib-row .pts { width: 34px; font-weight: 700; }
-.crib-row.you .fill { background: #e9c46a; }  .crib-row.you .back-peg { border-color: #e9c46a; }
-.crib-row.cpu .fill { background: #7fd1ff; }  .crib-row.cpu .back-peg { border-color: #7fd1ff; }
+.crib-board { position: absolute; left: 50%; transform: translateX(-50%); top: 4px; width: min(calc(100% - 12px), 720px, 520px + 20vw); pointer-events: none; z-index: 5; }
+.crib-names { display: flex; justify-content: center; gap: 18px; font-size: 13px; margin-bottom: 2px; }
+.crib-names b { font-size: 15px; }
+.crib-names i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+.crib-names .you i { background: #e9c46a; }  .crib-names .cpu i { background: #7fd1ff; }
+.crib-svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 4px rgba(0,0,0,.4)); }
+.crib-svg .wood { fill: #a8743f; stroke: #6e4520; stroke-width: 1.5; }
+.crib-svg .divider { stroke: #6e4520; stroke-width: 1; opacity: .5; }
+.crib-svg .mark { stroke: #f3e2c0; stroke-width: .8; opacity: .55; }
+.crib-svg .hole { fill: #3b220d; }
+.crib-svg .turn { fill: none; stroke: #6e4520; stroke-width: 1; opacity: .6; }
+.crib-svg .peg { transition: transform .7s cubic-bezier(.3,.7,.3,1.1); }
+.crib-svg .peg-body { stroke: rgba(0,0,0,.45); stroke-width: .8; }
+.crib-svg .p0 .peg-body { fill: #e9c46a; }
+.crib-svg .p1 .peg-body { fill: #7fd1ff; }
+.crib-svg .peg-shine { fill: rgba(255,255,255,.65); }
 .score-lines { font-size: 15px; line-height: 1.5; }
 .score-lines .tot { font-weight: 700; color: #e9c46a; border-top: 1px solid rgba(255,255,255,.2); margin-top: 4px; padding-top: 4px; }
 
