@@ -177,3 +177,13 @@ button:disabled { opacity: .4; cursor: default; }
 .bid-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
 .bid-grid button { padding: 9px 0; }
 .bid-grid button.nil { grid-column: span 2; }
+
+/* ---------- Account (optional sign-in) ---------- */
+.account { margin-top: 26px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; max-width: 520px; }
+.account small { opacity: .75; line-height: 1.5; }
+.account b { opacity: 1; color: #e9c46a; }
+button.link { background: none; border: none; padding: 0; color: #e9c46a; text-decoration: underline; font-size: inherit; }
+.modal-box button.wide { width: 100%; margin-top: 6px; padding: 10px; }
+.modal-box .or { text-align: center; opacity: .7; font-size: 13px; margin: 14px 0 6px; }
+.modal-box input[type=email] { width: 100%; font: inherit; font-size: 16px; padding: 9px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.25); color: inherit; }
+.sign-msg { font-size: 14px; color: #e9c46a; min-height: 1em; }

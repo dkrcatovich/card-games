@@ -1,6 +1,6 @@
 // Offline support: cache the game files so it works without a connection once installed.
 // Bump VERSION whenever you change a game file so players get the update.
-const VERSION = 'card-table-v3';
+const VERSION = 'card-table-v4';
 const FILES = [
   './',
   'index.html',
@@ -8,6 +8,7 @@ const FILES = [
   'app.js',
   'engine/cards.js',
   'engine/table.js',
+  'engine/cloud.js',
   'games/klondike.js',
   'games/trick-ui.js',
   'games/hearts-rules.js',
@@ -38,6 +39,8 @@ self.addEventListener('activate', (e) => {
 // Network first, fall back to cache, so updates show up right away when online.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // Only handle this site's own files. Firebase sign-in and database traffic goes straight through.
+  if (new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
     // cache: 'no-cache' makes the browser check the server for a newer file every time.
     fetch(e.request, { cache: 'no-cache' })

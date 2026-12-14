@@ -1,0 +1,31 @@
+rules_version = '2';
+
+// Firestore security rules for DK's games.
+// Paste this into Firebase console > Firestore Database > Rules, then click Publish.
+//
+// Who may save: only signed-in people whose email has been verified AND is listed in the
+// `approved` collection (a document whose ID is their email, in lowercase).
+// Everyone else can still play; their stats just stay on their own device.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function approved() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/approved/$(request.auth.token.email.lower()));
+    }
+
+    // One record per player, holding stats for each game (apps.cardTable, apps.timeSlot, ...).
+    match /players/{uid} {
+      allow read: if approved() && request.auth.uid == uid;
+      allow write: if approved() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'apps', 'updated']);
+    }
+
+    // The approved list is managed by DK in the Firebase console only.
+    match /approved/{email} {
+      allow read, write: if false;
+    }
+  }
+}

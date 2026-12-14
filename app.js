@@ -23,8 +23,10 @@ const App = (() => {
     s[game] = s[game] || { played: 0, won: 0 };
     s[game].played++;
     if (won) s[game].won++;
-    localStorage.setItem(STATS_KEY, JSON.stringify(s));
+    saveStats(s);
+    Cloud.push(s);
   }
+  function saveStats(s) { localStorage.setItem(STATS_KEY, JSON.stringify(s)); }
   function showTileStats() {
     const s = loadStats();
     document.querySelectorAll('.tile-stats').forEach((el) => {
@@ -100,6 +102,64 @@ const App = (() => {
       alive: () => session === mine,
     });
   }
+
+  // ---- account: optional sign-in to sync stats (see engine/cloud.js)
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function renderAccount(state, user) {
+    const el = $('account');
+    const email = user ? `<b>${esc(user.email || 'you')}</b>` : '';
+    const out = ' &middot; <button class="link" data-act="out">Sign out</button>';
+    el.innerHTML = {
+      off: '<button data-act="in">Sign in to sync your stats</button><small>Optional. Stats always save on this device.</small>',
+      loading: '<small>Signing in&hellip;</small>',
+      synced: `<small>Stats synced as ${email}${out}</small>`,
+      unapproved: `<small>Signed in as ${email}. Waiting for approval, so stats stay on this device for now.${out}</small>`,
+      'need-email': '<small>Finishing sign-in&hellip;</small>',
+      error: `<small>Couldn't reach the stats server. Stats are saved on this device.${user ? out : ''}</small>`,
+    }[state];
+    el.querySelectorAll('button').forEach((b) => {
+      b.onclick = b.dataset.act === 'in' ? signInDialog : () => Cloud.signOut();
+    });
+    if (state === 'synced') showTileStats();
+    if (state === 'need-email') confirmEmailDialog();
+  }
+
+  function signInDialog() {
+    modal(`<h2>Sign in</h2><p>Your stats will follow you to any device where you sign in.</p>
+      <button class="primary wide" id="g-in">Continue with Google</button>
+      <p class="or">or get a sign-in link by email</p>
+      <input type="email" id="em" placeholder="you@example.com" autocomplete="email">
+      <button class="wide" id="em-go">Email me a link</button>
+      <p id="sign-msg" class="sign-msg"></p>`, [{ label: 'Close', value: 0, secondary: true }]);
+    const msg = (t) => { $('sign-msg').textContent = t; };
+    $('g-in').onclick = async () => {
+      try { await Cloud.signInWithGoogle(); closeModal(); }
+      catch (e) { msg(e.code === 'auth/popup-blocked' ? 'The sign-in window was blocked. Try the email link instead.' : 'Sign-in didn\'t finish. Try again or use the email link.'); }
+    };
+    $('em-go').onclick = async () => {
+      const email = $('em').value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(email)) { msg('Type your email address first.'); return; }
+      try { await Cloud.sendEmailLink(email); msg(`Link sent to ${email}. Open it on this device to finish signing in.`); }
+      catch (e) { msg('Couldn\'t send the link. Check the address and try again.'); }
+    };
+  }
+
+  // Opened the emailed link on a different device than the one that asked for it: Firebase
+  // needs the address typed again (a safety check so a forwarded link can't sign someone else in).
+  function confirmEmailDialog() {
+    let typed = '';
+    modal(`<h2>Finish signing in</h2><p>Type the email address the link was sent to.</p>
+      <input type="email" id="em2" autocomplete="email">`,
+    [{ label: 'Cancel', value: 0, secondary: true }, { label: 'Sign in', value: 1 }]).then(async (go) => {
+      if (!go) return;
+      try { await Cloud.finishEmailLink(typed.trim()); }
+      catch { renderAccount('error', null); }
+    });
+    $('em2').oninput = (e) => { typed = e.target.value; };   // the popup is cleared when it closes, so keep a copy
+  }
+
+  Cloud.init(loadStats, saveStats);
+  Cloud.onChange(renderAccount);
 
   window.addEventListener('hashchange', route);
   let resizeTimer;

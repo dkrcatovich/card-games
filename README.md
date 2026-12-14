@@ -19,6 +19,9 @@ style.css             all the look, including how a card is drawn
 app.js                the "router": #hearts in the URL opens Hearts; shared popups, toolbar, saved stats
 engine/cards.js       deck, shuffle, sorting (cards are plain objects, like Python dicts)
 engine/table.js       draws cards and slides them around (see below)
+engine/cloud.js       optional sign-in and stats sync (Firebase)
+firestore.rules       who may save stats (paste into the Firebase console)
+vendor/firebase/      Firebase library, loaded only when signing in
 games/klondike.js     Solitaire, rules and screen in one file
 games/trick-ui.js     the 4-seat table layout shared by Hearts and Spades
 games/*-rules.js      rules + computer strategy for Hearts, Spades, Cribbage (no drawing code)
@@ -39,6 +42,18 @@ sw.js                 offline cache (network first, so updates show right away)
   It reads top to bottom like a script: deal, pass, then `for trick in range(13)`.
 - **Rules files** are pure functions (input: hand and trick; output: a card), so they can be tested in Node
   without a browser, the way you'd unit test a Python module.
+
+## Synced stats (optional sign-in)
+
+Stats always save on the device. Players can also sign in (Google, or a link by email) so their stats
+follow them across devices. This uses Firebase (project `dk-games-a342c`, free Spark plan):
+
+- `engine/cloud.js` signs in and merges on-device stats with the saved copy (larger count wins).
+  The Firebase library (`vendor/firebase/`) only loads when someone signs in.
+- `firestore.rules` decides who may save: only people whose email is in the `approved` collection.
+  To approve a friend: Firebase console > Firestore > `approved` > Add document, with their email
+  in lowercase as the Document ID (add any field, e.g. `name`).
+- Not approved? They can still sign in and play; stats just stay on their device.
 
 ## Computer players
 
